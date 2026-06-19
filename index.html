@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capítulo 12 · Cuestionario — Implementación de estrategias en una sola industria</title>
+<style>
+  :root{
+    --navy: #0f1b2d;
+    --navy-2: #142münster;
+    --panel: #16243a;
+    --panel-2: #1b2c47;
+    --line: #2c4264;
+    --line-soft: #233454;
+    --ink: #eef1f5;
+    --ink-dim: #9fb0c7;
+    --gold: #e3a857;
+    --gold-dim: #b6884a;
+    --mint: #5fbe8a;
+    --mint-bg: #173429;
+    --coral: #e2604f;
+    --coral-bg: #361d1d;
+    --serif: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+
+  body{
+    background:
+      linear-gradient(var(--navy), var(--navy)) ,
+      repeating-linear-gradient(0deg, transparent, transparent 39px, var(--line-soft) 39px, var(--line-soft) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, var(--line-soft) 39px, var(--line-soft) 40px);
+    background-color:var(--navy);
+    background-blend-mode: normal, overlay, overlay;
+    color:var(--ink);
+    font-family:var(--sans);
+    min-height:100vh;
+    padding:32px 18px 80px;
+  }
+
+  .wrap{max-width:980px;margin:0 auto;}
+
+  /* ---------- Header ---------- */
+  header.top{
+    border:1px solid var(--line);
+    background:linear-gradient(180deg, var(--panel), var(--panel-2));
+    border-radius:6px;
+    padding:28px 32px 24px;
+    position:relative;
+    overflow:hidden;
+  }
+  header.top::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image: linear-gradient(90deg, var(--gold-dim) 0, var(--gold-dim) 4px, transparent 4px);
+    opacity:.5;
+  }
+  .eyebrow{
+    font-family:var(--mono);
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--gold);
+    font-size:12px;
+    margin:0 0 10px;
+  }
+  h1{
+    font-family:var(--serif);
+    font-weight:400;
+    font-size:clamp(24px,4vw,34px);
+    line-height:1.15;
+    margin:0 0 8px;
+    color:var(--ink);
+  }
+  .subtitle{
+    color:var(--ink-dim);
+    font-size:14.5px;
+    margin:0;
+    max-width:60ch;
+  }
+
+  .scorebar{
+    display:flex; gap:28px; flex-wrap:wrap;
+    margin-top:22px;
+    border-top:1px dashed var(--line);
+    padding-top:18px;
+  }
+  .stat{min-width:90px;}
+  .stat .num{
+    font-family:var(--serif);
+    font-size:26px;
+    color:var(--gold);
+    line-height:1;
+  }
+  .stat .lbl{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--ink-dim);
+    margin-top:4px;
+  }
+
+  /* ---------- Org-chart tracker (signature element) ---------- */
+  .tracker-section{margin-top:26px;}
+  .tracker-title{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--ink-dim);
+    margin:0 0 14px;
+  }
+  .org-root{
+    display:flex; justify-content:center; margin-bottom:0;
+  }
+  .org-root-node{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--navy);
+    background:var(--gold);
+    padding:4px 14px;
+    border-radius:3px;
+    letter-spacing:.05em;
+  }
+  .org-rail{
+    height:18px;
+    border-bottom:1px solid var(--line);
+    margin:0 6%;
+  }
+  .org-grid{
+    display:flex; flex-wrap:wrap; justify-content:center;
+    gap:6px 6px;
+    padding-top:0;
+  }
+  .node{
+    width:34px; height:34px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:12px;
+    color:var(--ink-dim);
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:3px;
+    cursor:pointer;
+    position:relative;
+    transition:transform .12s ease, border-color .12s ease, background .12s ease;
+  }
+  .node::before{
+    content:"";
+    position:absolute; top:-6px; left:50%; width:1px; height:6px;
+    background:var(--line);
+  }
+  .node:hover{transform:translateY(-2px); border-color:var(--gold-dim);}
+  .node.current{border-color:var(--gold); box-shadow:0 0 0 1px var(--gold);}
+  .node.correct{background:var(--mint-bg); border-color:var(--mint); color:var(--mint);}
+  .node.wrong{background:var(--coral-bg); border-color:var(--coral); color:var(--coral);}
+
+  /* ---------- Question card ---------- */
+  main{margin-top:26px;}
+  .card{
+    border:1px solid var(--line);
+    background:linear-gradient(180deg, var(--panel), var(--panel-2));
+    border-radius:6px;
+    padding:30px 32px 26px;
+  }
+  .qmeta{
+    display:flex; align-items:baseline; justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .qnum{
+    font-family:var(--mono);
+    color:var(--gold);
+    font-size:13px;
+    letter-spacing:.06em;
+  }
+  .qstatus{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--ink-dim);
+  }
+  .qtext{
+    font-family:var(--serif);
+    font-size:20px;
+    line-height:1.45;
+    color:var(--ink);
+    margin:0 0 22px;
+  }
+
+  .options{display:flex; flex-direction:column; gap:10px;}
+  .opt{
+    display:flex; align-items:flex-start; gap:14px;
+    text-align:left;
+    border:1px solid var(--line);
+    background:var(--navy-2,#13213a);
+    background:rgba(255,255,255,0.02);
+    color:var(--ink);
+    padding:13px 16px;
+    border-radius:5px;
+    cursor:pointer;
+    font-size:15px;
+    line-height:1.42;
+    font-family:var(--sans);
+    transition:border-color .12s ease, background .12s ease, transform .08s ease;
+  }
+  .opt:hover:not(.locked){border-color:var(--gold-dim); background:rgba(227,168,87,0.06);}
+  .opt:active:not(.locked){transform:scale(0.997);}
+  .opt .letter{
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--gold);
+    border:1px solid var(--line);
+    border-radius:3px;
+    width:22px; height:22px;
+    display:flex; align-items:center; justify-content:center;
+    flex:none;
+    margin-top:1px;
+  }
+  .opt.locked{cursor:default;}
+  .opt.chosen-correct{
+    background:var(--mint-bg); border-color:var(--mint);
+  }
+  .opt.chosen-correct .letter{border-color:var(--mint); color:var(--mint);}
+  .opt.chosen-wrong{
+    background:var(--coral-bg); border-color:var(--coral);
+  }
+  .opt.chosen-wrong .letter{border-color:var(--coral); color:var(--coral);}
+  .opt.reveal-correct{
+    border-color:var(--mint);
+  }
+  .opt.reveal-correct .letter{border-color:var(--mint); color:var(--mint);}
+
+  .feedback{
+    margin-top:18px;
+    padding:14px 16px;
+    border-radius:5px;
+    font-size:14px;
+    line-height:1.5;
+    display:none;
+  }
+  .feedback.show{display:block;}
+  .feedback.ok{background:var(--mint-bg); color:#cdeede; border:1px solid var(--mint);}
+  .feedback.bad{background:var(--coral-bg); color:#f4d3cd; border:1px solid var(--coral);}
+  .feedback b{font-family:var(--serif); font-weight:400;}
+
+  .navrow{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:24px;
+    border-top:1px dashed var(--line);
+    padding-top:18px;
+  }
+  button.nav{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    background:transparent;
+    color:var(--ink);
+    border:1px solid var(--line);
+    padding:10px 18px;
+    border-radius:4px;
+    cursor:pointer;
+    transition:border-color .12s ease, color .12s ease;
+  }
+  button.nav:hover:not(:disabled){border-color:var(--gold); color:var(--gold);}
+  button.nav:disabled{opacity:.3; cursor:not-allowed;}
+  button.nav.primary{border-color:var(--gold-dim); color:var(--gold);}
+
+  /* ---------- Summary ---------- */
+  .summary{
+    border:1px solid var(--gold-dim);
+    background:linear-gradient(180deg, var(--panel), var(--panel-2));
+    border-radius:6px;
+    padding:36px 32px;
+    text-align:center;
+    display:none;
+  }
+  .summary.show{display:block;}
+  .summary .big{
+    font-family:var(--serif);
+    font-size:48px;
+    color:var(--gold);
+    margin:6px 0 4px;
+  }
+  .summary p{color:var(--ink-dim); margin:6px 0 22px; font-size:14.5px;}
+  .reset{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    background:var(--gold);
+    color:var(--navy);
+    border:none;
+    padding:12px 22px;
+    border-radius:4px;
+    cursor:pointer;
+  }
+
+  footer.note{
+    text-align:center;
+    color:var(--ink-dim);
+    font-size:12px;
+    margin-top:30px;
+    font-family:var(--mono);
+  }
+
+  @media (max-width:560px){
+    header.top{padding:22px 18px 18px;}
+    .card{padding:22px 18px 20px;}
+    .qtext{font-size:18px;}
+    .node{width:30px;height:30px;font-size:11px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <p class="eyebrow">Administración estratégica · Charles W. L. Hill</p>
+    <h1>Capítulo 12 — Implementación de las estrategias en compañías que compiten en una misma industria</h1>
+    <p class="subtitle">50 preguntas de opción múltiple sobre estructura organizacional, sistemas de control estratégico y cultura organizacional. Toca una opción: verde si aciertas, rojo si fallas.</p>
+
+    <div class="scorebar">
+      <div class="stat"><div class="num" id="statAnswered">0/50</div><div class="lbl">Respondidas</div></div>
+      <div class="stat"><div class="num" id="statCorrect">0</div><div class="lbl">Correctas</div></div>
+      <div class="stat"><div class="num" id="statPct">0%</div><div class="lbl">Precisión</div></div>
+    </div>
+
+    <div class="tracker-section">
+      <p class="tracker-title">Organigrama de avance — 50 reportes directos</p>
+      <div class="org-root"><div class="org-root-node">CAP. 12</div></div>
+      <div class="org-rail"></div>
+      <div class="org-grid" id="orgGrid"></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="card" id="quizCard">
+      <div class="qmeta">
+        <span class="qnum" id="qNum">PREGUNTA 01 / 50</span>
+        <span class="qstatus" id="qStatus">sin responder</span>
+      </div>
+      <p class="qtext" id="qText"></p>
+      <div class="options" id="qOptions"></div>
+      <div class="feedback" id="qFeedback"></div>
+
+      <div class="navrow">
+        <button class="nav" id="btnPrev">‹ Anterior</button>
+        <button class="nav primary" id="btnNext">Siguiente ›</button>
+      </div>
+    </div>
+
+    <div class="summary" id="summary">
+      <p class="eyebrow" style="text-align:center;">Resultado final</p>
+      <div class="big" id="finalScore">0 / 50</div>
+      <p id="finalMsg">Has completado el cuestionario.</p>
+      <button class="reset" id="btnReset">Reiniciar cuestionario</button>
+    </div>
+  </main>
+
+  <footer class="note">Basado en el Capítulo 12 de Administración estratégica (Hill, 2015) — diseño, control y cultura organizacional</footer>
+</div>
+
+<script>
+const questions = [
+{q:"¿Qué es el diseño organizacional según el capítulo?", options:["El proceso de decidir cómo crear, emplear y combinar la estructura, los sistemas de control y la cultura para implementar el modelo de negocios","El diseño del logotipo y la imagen corporativa de la empresa","La elaboración del organigrama sin considerar el control ni la cultura","El conjunto de leyes laborales que regulan la contratación","La estrategia de posicionamiento de marca"], correct:0, explain:"El diseño organizacional integra estructura, control y cultura para poner en práctica el modelo de negocios."},
+{q:"¿Cuál es el propósito principal de la estructura organizacional?", options:["Maximizar las ventas trimestrales","Coordinar e integrar los esfuerzos de empleados de todos los niveles y funciones para lograr las estrategias del modelo de negocios","Reducir el número de accionistas","Eliminar la necesidad de control estratégico","Sustituir a la cultura organizacional"], correct:1, explain:"La estructura asigna tareas y coordina los esfuerzos de toda la organización."},
+{q:"¿Qué ofrece un sistema de control según el capítulo?", options:["Solo sanciones para empleados de bajo desempeño","Un conjunto de incentivos y retroalimentación sobre el desempeño que permite ajustar el modelo de negocios","Una lista de proveedores autorizados","El presupuesto de publicidad anual","La estructura jurídica de la empresa"], correct:1, explain:"El control da incentivos y retroalimentación para fortalecer el modelo de negocios."},
+{q:"¿Cómo se define la cultura organizacional?", options:["El logotipo y los colores corporativos","El conjunto específico de valores, normas, creencias y actitudes compartidos que rigen la interacción entre los miembros y los stakeholders externos","El conjunto de reglamentos fiscales que sigue la compañía","La estructura jerárquica formal","El plan de remuneración de los ejecutivos"], correct:1, explain:"La cultura controla cómo interactúan los miembros entre sí y con el exterior."},
+{q:"Según Alfred Chandler, ¿qué relación existe entre estrategia y estructura?", options:["La estructura determina siempre la estrategia","No existe relación alguna entre ambas","La estructura se ciñe a la variedad de tareas y se modifica conforme cambia la estrategia con el tiempo","La estructura solo cambia cuando cambia el CEO","La estrategia depende exclusivamente del tamaño de la planta"], correct:2, explain:"Chandler concluyó que la estructura sigue a la estrategia conforme esta evoluciona."},
+{q:"¿Qué orden siguen típicamente las compañías al agrupar tareas?", options:["Primero divisiones, luego funciones","Primero funciones, luego divisiones","Primero equipos, luego accionistas","Primero la cultura, luego la estructura","Primero el control, luego la estrategia"], correct:1, explain:"La mayoría de las compañías agrupa primero personas y tareas en funciones, y después en divisiones."},
+{q:"¿Qué es una \"función\" según el capítulo?", options:["Un conjunto de personas que trabajan juntas desempeñando tareas similares u ocupando puestos parecidos","Un grupo de accionistas mayoritarios","Una sucursal geográfica de la empresa","Un sistema de software empresarial","Un comité de auditoría externa"], correct:0, explain:"Una función agrupa a quienes comparten tareas u ocupaciones similares."},
+{q:"La jerarquía de autoridad se refiere a:", options:["El número de oficinas que tiene la empresa","La cadena de mando clara e inequívoca que define la autoridad relativa de cada administrador, del CEO hacia abajo","El monto del presupuesto de marketing","La cantidad de clientes que atiende la compañía","El número de patentes registradas"], correct:1, explain:"Es la cadena de mando que ordena la autoridad desde el CEO hasta el primer nivel."},
+{q:"El \"tramo de control\" se refiere a:", options:["El territorio geográfico que cubre una sucursal","El número de subordinados que dependen directamente de un administrador","El presupuesto asignado a una división","El tiempo que tarda un proyecto en completarse","El número de niveles jerárquicos totales"], correct:1, explain:"El tramo de control es la cantidad de subordinados directos de un administrador."},
+{q:"Una estructura organizacional \"alta\" se caracteriza por:", options:["Tener pocos niveles de autoridad en relación con su tamaño","Tener muchos niveles de autoridad en relación con su tamaño","No tener jerarquía alguna","Estar compuesta solo por equipos autónomos","Depender exclusivamente del control de mercado"], correct:1, explain:"Una estructura alta tiene muchos niveles jerárquicos respecto al tamaño de la compañía."},
+{q:"Entre los problemas que provocan las jerarquías muy altas, el capítulo menciona:", options:["Aumento automático de las utilidades por acción","Problemas de comunicación, distorsión de mensajes y costos excesivos por exceso de administradores","Reducción automática de los costos burocráticos","Mayor velocidad en la toma de decisiones","Eliminación de la necesidad de control de resultados"], correct:1, explain:"Las jerarquías altas generan distorsión de información y elevan los costos administrativos."},
+{q:"El principio de la cadena de mando mínima establece que:", options:["Una compañía debe tener el mayor número posible de niveles jerárquicos","Una compañía debe escoger la jerarquía con el menor número de niveles necesarios para usar con eficacia sus recursos","Toda decisión debe pasar por el consejo de administración","Las funciones deben fusionarse en una sola gerencia general","El control de resultados debe eliminarse por completo"], correct:1, explain:"El principio busca el número mínimo de niveles necesarios para operar con eficacia."},
+{q:"La descentralización de la autoridad consiste en:", options:["Concentrar todas las decisiones importantes en los niveles superiores","Conferir autoridad para tomar decisiones a administradores de niveles bajos, divisiones y empleados","Eliminar la jerarquía por completo","Suprimir los sistemas de control de resultados","Aumentar el número de niveles administrativos medios"], correct:1, explain:"La descentralización delega autoridad hacia los niveles inferiores de la jerarquía."},
+{q:"¿Cuál de las siguientes NO es una ventaja de la descentralización descrita en el capítulo?", options:["Disminuye la sobrecarga de información de los directores","Aumenta la motivación y el compromiso de los administradores de niveles bajos","Permite aplanar la jerarquía porque se necesitan menos supervisores","Permite un liderazgo fuerte concentrado en una persona en tiempos de crisis","Reduce los costos burocráticos asociados a las transferencias de información"], correct:3, explain:"El liderazgo fuerte concentrado en una persona es, en realidad, una ventaja de la centralización, no de la descentralización."},
+{q:"Según el caso de Apple, la centralización del desarrollo de productos permite:", options:["Que cada empleado decida de manera independiente sin coordinación alguna","Una coordinación estrecha entre diseño industrial, ingeniería y marketing para dirigir la innovación con claridad","Eliminar por completo la función de marketing","Delegar toda la autoridad a las tiendas individuales","Prescindir de la rendición de cuentas individual"], correct:1, explain:"Apple centraliza el desarrollo de productos para coordinar de cerca varias funciones."},
+{q:"Cuando dos administradores de diferentes funciones se reúnen periódicamente para coordinar transferencias entre sus áreas, se trata de:", options:["Un mecanismo de control de resultados","Un rol de enlace","Una estructura matricial completa","Una reingeniería de procesos","Una estructura geográfica"], correct:1, explain:"El rol de enlace asigna a un administrador la responsabilidad de coordinarse con otra función o división."},
+{q:"¿Cuál de los siguientes es el mecanismo integrador más complejo de los tres descritos en el capítulo?", options:["Contacto directo","Rol de enlace","Equipo con representantes de cada división que aborda un problema común","Estandarización de insumos","Control personal"], correct:2, explain:"El equipo es el mecanismo integrador más complejo, usado cuando varias funciones comparten problemas comunes."},
+{q:"El control estratégico ayuda a la eficiencia porque:", options:["Permite medir con exactitud las unidades de insumos empleadas frente a las unidades producidas","Elimina la necesidad de medir el desempeño","Sustituye a la estructura organizacional","Solo se aplica a la función de ventas","Depende exclusivamente de la cultura"], correct:0, explain:"El control estratégico mide la relación entre insumos usados y unidades producidas."},
+{q:"Los cuatro pilares de la ventaja competitiva que el control estratégico ayuda a lograr son:", options:["Precio, promoción, plaza y producto","Eficiencia, calidad, innovación y respuesta hacia los clientes","Liquidez, solvencia, rentabilidad y apalancamiento","Centralización, descentralización, integración y diferenciación","Funciones, divisiones, equipos y roles de enlace"], correct:1, explain:"Estos cuatro pilares son la base de la ventaja competitiva en el modelo del libro."},
+{q:"Un sistema de control estratégico efectivo debe tener tres características; ¿cuáles?", options:["Ser costoso, complejo y centralizado","Ser flexible, ofrecer información exacta y proporcionar información oportuna","Ser secreto, lento y rígido","Depender únicamente del control personal","Aplicarse solo al nivel corporativo"], correct:1, explain:"Flexibilidad, exactitud y oportunidad son las tres características clave."},
+{q:"Los cuatro pasos para diseñar un sistema de control estratégico, en orden, son:", options:["Evaluar resultados, comparar desempeño, crear medición, establecer metas","Establecer estándares y metas, crear sistemas de medición y monitoreo, comparar el desempeño frente a las metas, evaluar los resultados","Contratar personal, fijar salarios, medir ventas, despedir empleados","Centralizar autoridad, descentralizar autoridad, evaluar cultura, premiar resultados","Diseñar estructura, elegir cultura, aplicar reingeniería, medir utilidades"], correct:1, explain:"La figura 12.3 del capítulo presenta estos cuatro pasos en ese orden."},
+{q:"Los sistemas de control estratégico operan en cuatro niveles de la compañía, que son:", options:["Local, nacional, regional e internacional","Corporativo, divisional, funcional e individual","Alto, medio, bajo y operativo","Producción, ventas, finanzas y recursos humanos solamente","Estratégico, táctico, operativo y administrativo"], correct:1, explain:"El control estratégico se mide en estos cuatro niveles organizacionales."},
+{q:"El control personal se define como:", options:["Un sistema de remuneración basado únicamente en comisiones","El modo en que un administrador moldea e influye en la conducta de otro mediante interacción frente a frente para alcanzar las metas de la compañía","Un control aplicado exclusivamente por computadoras","El control que ejercen los accionistas sobre el consejo de administración","Un sistema de evaluación obligatorio anual"], correct:1, explain:"El control personal ocurre en la interacción directa entre administrador y subordinado."},
+{q:"El control del resultado consiste en:", options:["Establecer reglas detalladas sobre cómo deben comportarse los empleados","Estimar metas de desempeño para divisiones, departamentos y empleados, y después medir el desempeño real frente a esas metas","Vigilar exclusivamente el comportamiento de los vendedores","Sustituir la jerarquía de autoridad","Centralizar todas las decisiones en el CEO"], correct:1, explain:"El control de resultados fija metas y compara el desempeño real frente a ellas."},
+{q:"Un riesgo del uso incorrecto del control de resultados es que:", options:["Mejora automáticamente la cultura organizacional","Puede generar conflictos entre divisiones y propiciar que se manipulen las cifras para cumplir metas","Elimina por completo los costos burocráticos","Hace innecesaria la existencia de presupuestos","Aumenta siempre la innovación sin riesgos"], correct:1, explain:"Perseguir metas de resultado de forma aislada puede llevar a manipular cifras y generar conflictos."},
+{q:"El control del comportamiento se logra mediante:", options:["Un sistema general de reglas y procedimientos que especifican el comportamiento adecuado de divisiones, funciones y personas","La medición exclusiva del ROIC","El nombramiento de un único supervisor para toda la empresa","La eliminación de los presupuestos de operación","Premios basados solo en antigüedad"], correct:0, explain:"El control del comportamiento estandariza la forma de alcanzar las metas mediante reglas y procedimientos."},
+{q:"Un presupuesto de operación es:", options:["Un plan que establece cómo los administradores pretenden usar con eficiencia los recursos para alcanzar las metas organizacionales","Un informe legal sobre impuestos","Un documento que solo aplica a la función de investigación y desarrollo","El salario anual del CEO","Una auditoría externa obligatoria"], correct:0, explain:"El presupuesto de operación guía el uso eficiente de los recursos asignados."},
+{q:"La estandarización, según el capítulo, puede aplicarse a tres elementos. ¿Cuáles son?", options:["Salarios, bonos y prestaciones","Insumos, actividades de conversión y resultados","Publicidad, ventas y distribución","Accionistas, acreedores y proveedores","Cultura, estructura y liderazgo"], correct:1, explain:"Las compañías pueden estandarizar insumos, procesos de conversión y resultados finales."},
+{q:"Un riesgo de un control del comportamiento excesivo, según el texto, es:", options:["Que reduzca a cero los costos burocráticos","Que el número de reglas tienda a aumentar con el tiempo, generando inflexibilidad y burocratización excesiva","Que elimine la necesidad de cultura organizacional","Que mejore automáticamente la innovación","Que sustituya por completo al control de resultados"], correct:1, explain:"Las reglas tienden a acumularse y rara vez se eliminan, lo que genera rigidez."},
+{q:"Walmart, según el caso del capítulo, ligó su sistema de premios a:", options:["Las metas de resultados y financieras de la compañía mediante retroalimentación constante a los \"asociados\"","Un sorteo anual entre todos los empleados sin medir desempeño","La antigüedad exclusivamente","El número de acciones que posee cada empleado","Las calificaciones obtenidas en exámenes universitarios"], correct:0, explain:"Walmart motivaba a sus asociados con retroalimentación ligada a metas de desempeño."},
+{q:"Bill Gates es citado en el capítulo como ejemplo de un fundador que cultivó valores como:", options:["El control jerárquico estricto y la centralización absoluta","El espíritu emprendedor, el sentimiento de propiedad, la creatividad y la comunicación abierta","La estandarización total de los insumos","El anonimato de los empleados","La eliminación de la innovación para reducir riesgos"], correct:1, explain:"Gates fomentó valores de emprendimiento, propiedad y comunicación abierta en Microsoft."},
+{q:"La socialización organizacional se refiere a:", options:["La forma en que las personas aprenden e interiorizan la cultura de la compañía para volverse miembros de la organización", "El proceso de contratación externa de consultores","Las redes sociales corporativas de marketing","La firma de contratos laborales","El proceso de fusión entre dos empresas"], correct:0, explain:"La socialización es el proceso de aprendizaje e interiorización de la cultura."},
+{q:"Según Peters y Waterman, uno de los tres conjuntos de valores presentes en culturas adaptables y exitosas es:", options:["La aversión absoluta al riesgo y la centralización total","La propensión a la acción, con énfasis en la autonomía y el espíritu emprendedor","La eliminación de la relación con los clientes","La estandarización rígida de todos los procesos sin excepción","La rotación obligatoria de directivos cada año"], correct:1, explain:"Uno de los conjuntos de valores identificados es la propensión a la acción y el espíritu emprendedor."},
+{q:"Las estructuras funcionales agrupan a las personas con base en:", options:["Su antigüedad en la empresa","El conocimiento experto que tienen en común o los recursos que emplean","Su lugar de nacimiento","El monto de su salario","El número de clientes que atienden"], correct:1, explain:"La estructura funcional agrupa según experiencia o recursos compartidos."},
+{q:"Entre las ventajas de la estructura funcional, el capítulo menciona:", options:["Elimina por completo la necesidad de jerarquía","Permite que las personas con tareas similares aprendan unas de otras, se especialicen y sean vigiladas con facilidad","Es la única estructura adecuada para compañías muy grandes y diversificadas","Hace innecesario el control de resultados","Sustituye a la cultura organizacional"], correct:1, explain:"Agrupar tareas similares facilita el aprendizaje mutuo, la especialización y la supervisión."},
+{q:"El capítulo identifica cinco campos donde surgen problemas cuando una compañía rebasa su estructura funcional. ¿Cuáles son?", options:["Comunicación, medición, clientes, ubicación y estrategia","Publicidad, precios, distribución, producto y promoción","Activos, pasivos, capital, ingresos y gastos","Reclutamiento, capacitación, evaluación, compensación y despido","Liderazgo, motivación, poder, conflicto y negociación"], correct:0, explain:"Estos cinco campos generan distorsiones de información que elevan los costos burocráticos."},
+{q:"El outsourcing, según el capítulo, es una alternativa para:", options:["Aumentar siempre el número de niveles jerárquicos","Resolver problemas de diseño organizacional contratando a otras compañías para desempeñar tareas específicas de las funciones","Eliminar la estrategia de negocios de la compañía","Sustituir la cultura organizacional por completo","Centralizar toda la autoridad en el CEO"], correct:1, explain:"El outsourcing permite delegar actividades no centrales a compañías especializadas."},
+{q:"Una compañía que implementa el liderazgo en costos suele preferir:", options:["Una estructura funcional con mecanismos integradores y un fuerte énfasis en el control de resultados","Una estructura matricial compleja y costosa","Eliminar todo tipo de control estratégico","Una cultura basada exclusivamente en profesionales altamente especializados","Renunciar a cualquier sistema de incentivos"], correct:0, explain:"El liderazgo en costos favorece la estructura funcional con controles de resultados estrictos."},
+{q:"Las compañías que persiguen la diferenciación suelen depender más de:", options:["Controles del comportamiento, normas y valores compartidos, dado que es más difícil medir el desempeño individual cuando las funciones cooperan","Controles de resultados exclusivamente","La eliminación total de la cultura organizacional","Una estructura geográfica obligatoria","El control de mercado únicamente"], correct:0, explain:"Cuando las funciones cooperan estrechamente, es más difícil aislar el desempeño individual, por lo que se usan más controles de comportamiento y cultura."},
+{q:"La estructura por producto, ejemplificada con Nokia en el capítulo, consiste en:", options:["Centralizar todas las funciones de apoyo y dividir solo el área de ventas","Dividir la línea general de productos en grupos, cada uno gestionado por su propio equipo, mientras las funciones de apoyo permanecen centralizadas","Eliminar la jerarquía de autoridad por completo","Asignar dos jefes a cada empleado","Organizar la empresa exclusivamente por zonas geográficas"], correct:1, explain:"Cada grupo de producto tiene su propio equipo, mientras las funciones de apoyo se mantienen centralizadas."},
+{q:"La estructura por mercado agrupa a empleados y funciones en razón de:", options:["Grupos o segmentos de clientes específicos","El precio de los productos","La antigüedad de los empleados","El idioma que hablan los clientes","El tamaño de la planta de producción"], correct:0, explain:"La estructura por mercado se organiza alrededor de los distintos grupos de clientes."},
+{q:"La estructura geográfica es especialmente útil para compañías como FedEx porque:", options:["Permite dividir las operaciones por zonas para responder a necesidades locales y cumplir metas de entrega rápida","Elimina la necesidad de funciones de apoyo centralizadas","Sustituye por completo al control de resultados","Hace innecesaria la coordinación entre regiones","Solo aplica a empresas con un único producto"], correct:0, explain:"La estructura geográfica organiza las operaciones por zonas para responder mejor a cada región."},
+{q:"En una estructura matricial, los \"empleados con dos jefes\" son aquellos que:", options:["Trabajan medio tiempo en dos compañías diferentes","Dependen de un jefe funcional y de un jefe de proyecto o producto al mismo tiempo","Reportan únicamente al consejo de administración","No tienen ningún supervisor directo","Cambian de empresa cada seis meses"], correct:1, explain:"Estos empleados responden simultáneamente a un jefe funcional y a un jefe de proyecto."},
+{q:"La estructura matricial agrupa las actividades de la cadena de valor:", options:["Solo de forma vertical, por función","De dos formas simultáneas: verticalmente por función y horizontalmente por producto o proyecto","Solo de forma horizontal, por región geográfica","Exclusivamente por antigüedad de los empleados","De forma aleatoria, sin un patrón fijo"], correct:1, explain:"La matriz combina agrupación funcional vertical con agrupación por proyecto horizontal."},
+{q:"La diferencia principal entre la estructura matricial y la de equipo de producto es que en esta última:", options:["No existen funciones de apoyo","Los especialistas funcionales forman parte permanente de un equipo interfuncional dedicado a una línea de producto, en lugar de ser asignados temporalmente","Los empleados nunca trabajan en equipos","Se elimina por completo el control de resultados","La autoridad siempre está centralizada en el CEO"], correct:1, explain:"En la estructura de equipo de producto la membresía es permanente, no temporal como en la matriz."},
+{q:"Una compañía que aplica una estrategia de enfoque (en un segmento estrecho de mercado) suele adoptar:", options:["Una estructura matricial muy costosa","Una estructura funcional, dado que es lo bastante compleja para manejar una variedad limitada de productos","Una estructura geográfica obligatoriamente","Una estructura de equipo de producto exclusivamente","La eliminación total de la cultura corporativa"], correct:1, explain:"Para una línea estrecha de productos, la estructura funcional suele bastar."},
+{q:"La reestructuración, según el capítulo, sigue dos pasos principales:", options:["Aumentar precios y reducir publicidad","Agilizar la jerarquía de autoridad reduciendo niveles y disminuir el número de empleados para bajar costos de operación","Contratar más administradores de nivel medio y crear nuevas divisiones","Centralizar toda la producción en un solo país","Eliminar el departamento de investigación y desarrollo"], correct:1, explain:"La reestructuración agiliza la jerarquía y reduce personal para bajar costos."},
+{q:"La reingeniería se define en el capítulo como:", options:["Un simple cambio de nombre de los departamentos existentes","Un replanteamiento fundamental de los procesos del negocio y su rediseño a fondo para mejorar notoriamente medidas como costo, calidad, servicio y velocidad","La contratación de un nuevo director general","El proceso de fusión entre dos compañías competidoras","Un programa exclusivo de capacitación en ventas"], correct:1, explain:"La reingeniería rediseña a fondo los procesos del negocio, no solo las funciones."},
+{q:"En el ejemplo de IBM Credit citado en el capítulo, la reingeniería del proceso de autorización de créditos logró reducir el tiempo de trámite:", options:["De siete días a cuatro horas","De un año a seis meses","De una hora a diez minutos","De treinta días a una semana","No se logró ninguna reducción significativa"], correct:0, explain:"El proceso pasó de siete días a solo cuatro horas tras la reingeniería."},
+{q:"En el caso de Hallmark Cards descrito en el capítulo, la reingeniería del proceso de diseño de tarjetas consistió en:", options:["Eliminar a los escritores y diseñadores de la empresa","Asignar a artistas, escritores y editores a equipos interfuncionales dedicados a un tipo específico de tarjeta, reduciendo el tiempo de desarrollo de años a meses","Centralizar todas las decisiones en un solo editor general","Subcontratar todo el diseño a otra empresa","Aumentar el número de niveles jerárquicos para mejorar el control"], correct:1, explain:"Hallmark formó equipos interfuncionales por tipo de tarjeta, acortando el tiempo de desarrollo."}
+];
+
+// state
+let current = 0;
+const answers = new Array(questions.length).fill(null); // chosen option index or null
+const correctFlags = new Array(questions.length).fill(null); // true/false/null
+
+const qNumEl = document.getElementById('qNum');
+const qStatusEl = document.getElementById('qStatus');
+const qTextEl = document.getElementById('qText');
+const qOptionsEl = document.getElementById('qOptions');
+const qFeedbackEl = document.getElementById('qFeedback');
+const btnPrev = document.getElementById('btnPrev');
+const btnNext = document.getElementById('btnNext');
+const orgGrid = document.getElementById('orgGrid');
+const quizCard = document.getElementById('quizCard');
+const summaryEl = document.getElementById('summary');
+const statAnswered = document.getElementById('statAnswered');
+const statCorrect = document.getElementById('statCorrect');
+const statPct = document.getElementById('statPct');
+const finalScore = document.getElementById('finalScore');
+const finalMsg = document.getElementById('finalMsg');
+
+function buildTracker(){
+  orgGrid.innerHTML = '';
+  questions.forEach((_, i) => {
+    const n = document.createElement('div');
+    n.className = 'node';
+    n.textContent = i+1;
+    n.dataset.idx = i;
+    n.addEventListener('click', () => { current = i; render(); });
+    orgGrid.appendChild(n);
+  });
+}
+
+function updateTracker(){
+  const nodes = orgGrid.querySelectorAll('.node');
+  nodes.forEach((n, i) => {
+    n.classList.toggle('current', i === current);
+    n.classList.remove('correct','wrong');
+    if(correctFlags[i] === true) n.classList.add('correct');
+    if(correctFlags[i] === false) n.classList.add('wrong');
+  });
+}
+
+function updateStats(){
+  const answeredCount = answers.filter(a => a !== null).length;
+  const correctCount = correctFlags.filter(c => c === true).length;
+  statAnswered.textContent = answeredCount + '/' + questions.length;
+  statCorrect.textContent = correctCount;
+  statPct.textContent = answeredCount ? Math.round((correctCount/answeredCount)*100) + '%' : '0%';
+}
+
+function render(){
+  const q = questions[current];
+  qNumEl.textContent = 'PREGUNTA ' + String(current+1).padStart(2,'0') + ' / ' + questions.length;
+  qTextEl.textContent = q.q;
+  qOptionsEl.innerHTML = '';
+  qFeedbackEl.className = 'feedback';
+  qFeedbackEl.textContent = '';
+
+  const letters = ['A','B','C','D','E'];
+  const chosen = answers[current];
+  const locked = chosen !== null;
+
+  qStatusEl.textContent = locked ? (correctFlags[current] ? 'correcta' : 'incorrecta') : 'sin responder';
+
+  q.options.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt' + (locked ? ' locked' : '');
+    if(locked){
+      if(i === q.correct) b.classList.add('reveal-correct');
+      if(i === chosen && i === q.correct) b.classList.add('chosen-correct');
+      if(i === chosen && i !== q.correct) b.classList.add('chosen-wrong');
+    }
+    b.innerHTML = '<span class="letter">'+letters[i]+'</span><span>'+opt+'</span>';
+    if(!locked){
+      b.addEventListener('click', () => selectAnswer(i));
+    }
+    qOptionsEl.appendChild(b);
+  });
+
+  if(locked){
+    qFeedbackEl.classList.add('show');
+    if(correctFlags[current]){
+      qFeedbackEl.classList.add('ok');
+      qFeedbackEl.innerHTML = '<b>Correcto.</b> ' + q.explain;
+    } else {
+      qFeedbackEl.classList.add('bad');
+      qFeedbackEl.innerHTML = '<b>Incorrecto.</b> La respuesta correcta es la ' + letters[q.correct] + '. ' + q.explain;
+    }
+  }
+
+  btnPrev.disabled = current === 0;
+  btnNext.textContent = current === questions.length - 1 ? 'Ver resultado ›' : 'Siguiente ›';
+
+  updateTracker();
+  updateStats();
+  quizCard.style.display = 'block';
+  summaryEl.classList.remove('show');
+}
+
+function selectAnswer(i){
+  const q = questions[current];
+  answers[current] = i;
+  correctFlags[current] = (i === q.correct);
+  render();
+}
+
+btnPrev.addEventListener('click', () => {
+  if(current > 0){ current--; render(); }
+});
+
+btnNext.addEventListener('click', () => {
+  if(current < questions.length - 1){
+    current++;
+    render();
+  } else {
+    showSummary();
+  }
+});
+
+function showSummary(){
+  quizCard.style.display = 'none';
+  summaryEl.classList.add('show');
+  const correctCount = correctFlags.filter(c => c === true).length;
+  const answeredCount = answers.filter(a => a !== null).length;
+  finalScore.textContent = correctCount + ' / ' + questions.length;
+  let msg = '';
+  if(answeredCount < questions.length){
+    msg = 'Respondiste ' + answeredCount + ' de ' + questions.length + ' preguntas. Usa el organigrama de avance para completar las que faltan.';
+  } else if(correctCount === questions.length){
+    msg = 'Puntaje perfecto. Dominas la estructura, el control y la cultura organizacional del Capítulo 12.';
+  } else if(correctCount >= questions.length*0.8){
+    msg = 'Muy buen desempeño. Repasa las preguntas marcadas en rojo en el organigrama para reforzar.';
+  } else if(correctCount >= questions.length*0.6){
+    msg = 'Buen avance. Conviene repasar los temas de control estratégico y tipos de estructura.';
+  } else {
+    msg = 'Conviene repasar el capítulo completo, especialmente estructura, control y cultura organizacional.';
+  }
+  finalMsg.textContent = msg;
+}
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  answers.fill(null);
+  correctFlags.fill(null);
+  current = 0;
+  render();
+});
+
+buildTracker();
+render();
+</script>
+</body>
+</html>
